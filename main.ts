@@ -2,10 +2,10 @@ import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 // SPDX-License-Identifier: MIT
 // Copyright 2026 rolllol-rick
 
-// A line is a finite automaton: each filled state advances once. Empty states
-// between runs also allow a loop. The same forward/backward passes perform
-// exact support checks and exchange weighted row/column probability messages.
-let extra = 2;
+// The same weighted line automaton also performs exact constraint propagation.
+// Giving each unfixed cell weight 1/2 keeps every feasible path representable
+// exactly for the puzzle's maximum 70 cells.
+let extra = 1;
 function solve(text) {
   const [[width,height],...clues]=text.trim().split('\n').map(l=>l.match(/\d+/g).map(Number));
   const area=width*height, blank=new Uint8Array(area);
@@ -18,6 +18,8 @@ function solve(text) {
     }
     return [cells,states,new Float64Array((cells.length+1)*states.length)];
   });
+  // A black state is entered only from its predecessor. A white state
+  // also accepts its own loop; the white state between two runs is mandatory.
   function visit(k,board,queue,messages) {
     const [cells,states,f]=lines[k],side=+(k>=height),n=states.length;
     const probs=cells.map(i=>board[i]?board[i]-1:queue?.5:messages[1-side][i]);
